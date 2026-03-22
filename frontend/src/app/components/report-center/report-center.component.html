@@ -1,0 +1,71 @@
+<div class="report-center">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Report Center</h1>
+      <p class="page-sub">Full system analysis report — export & documentation</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" (click)="loadReport()">↺ Regenerate</button>
+      <button class="btn accent" (click)="copyReport()">
+        {{ copySuccess ? '✓ Copied!' : '⧉ Copy' }}
+      </button>
+      <button class="btn primary" (click)="downloadReport()">⬇ Download .txt</button>
+    </div>
+  </div>
+
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner"></div> Generating report...
+  </div>
+
+  <div *ngIf="!loading && report" class="report-layout">
+    <!-- Metadata sidebar -->
+    <div class="meta-panel">
+      <div class="meta-title">Report Metadata</div>
+
+      <div class="meta-item">
+        <div class="meta-label">Generated At</div>
+        <div class="meta-val">{{ report.metadata.generatedAt | date:'medium' }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Equipment Count</div>
+        <div class="meta-val">{{ report.metadata.equipment }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Edge Count</div>
+        <div class="meta-val">{{ report.metadata.edges }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Total Paths</div>
+        <div class="meta-val">{{ report.metadata.paths }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Minimum Cost</div>
+        <div class="meta-val accent">${{ report.metadata.minCost }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Health Score</div>
+        <div class="meta-val" [class.accent]="report.metadata.healthScore > 70" [class.warn]="report.metadata.healthScore <= 70">
+          {{ report.metadata.healthScore }}%
+        </div>
+      </div>
+
+      <div class="meta-sections">
+        <div class="meta-title" style="margin-top:20px">Sections</div>
+        <div class="section-item">§1 System Health Summary</div>
+        <div class="section-item">§2 Cost-Efficient Paths</div>
+        <div class="section-item">§3 RBD Traversal Paths</div>
+        <div class="section-item">§4 Equipment Risk Ranking</div>
+        <div class="section-item">§5 Maintenance Schedule</div>
+      </div>
+    </div>
+
+    <!-- Report text -->
+    <div class="report-body">
+      <div class="report-toolbar">
+        <span class="report-label">▤ FULL REPORT</span>
+        <span class="report-lines">{{ report.text.split('\n').length }} lines</span>
+      </div>
+      <pre class="report-text">{{ report.text }}</pre>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,65 @@
+<div class="cost-analyzer">
+  <div class="page-header">
+    <h1 class="page-title">Cost Analyzer</h1>
+    <p class="page-sub">Optimal repair path finder & equipment risk ranking</p>
+  </div>
+
+  <div *ngIf="loading" class="loading-state"><div class="spinner"></div> Loading analysis...</div>
+
+  <div *ngIf="!loading && analysis">
+    <div class="kpi-row">
+      <div class="kpi-card optimal">
+        <div class="kpi-label">Optimal Path Cost</div>
+        <div class="kpi-val">${{ analysis.summary.minCost }}</div>
+        <div class="kpi-path">{{ analysis.summary.optimalPathLabels.join(' → ') }}</div>
+      </div>
+      <div class="kpi-card"><div class="kpi-label">Total Paths Found</div><div class="kpi-val">{{ analysis.summary.totalCostPaths }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">System Reliability</div><div class="kpi-val">{{ analysis.summary.systemReliability }}%</div></div>
+      <div class="kpi-card">
+        <div class="kpi-label">Highest Risk Equipment</div>
+        <div class="kpi-val">{{ analysis.riskRanking[0]?.MachineId }}</div>
+        <div class="kpi-sub">Risk: {{ analysis.riskRanking[0]?.riskScore | number }}</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span>Path Cost Comparison</span>
+          <span class="legend-note"><span style="color:#00e5a0">■</span> Optimal &nbsp;<span style="color:#ff6b35">■</span> Others</span>
+        </div>
+        <div class="chart-body"><canvas #costChart></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">Equipment Risk Score (FailureRate × RepairCost)</div>
+        <div class="chart-body"><canvas #riskChart></canvas></div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-title">All Repair Paths — Detailed</div>
+      <div class="table-header"><span>#</span><span>Path Sequence</span><span>Repair Cost</span><span>Savings vs Worst</span></div>
+      <div class="table-row" *ngFor="let p of analysis.costPaths; let i = index" [class.best]="p.cost === analysis.summary.minCost">
+        <span class="row-num">{{ i + 1 }}</span>
+        <span class="row-seq">{{ p.labels.join(' → ') }}</span>
+        <span class="row-cost">${{ p.cost }}</span>
+        <span class="row-saving" [class.positive]="p.cost < analysis.costPaths[analysis.costPaths.length-1].cost">
+          {{ p.cost < analysis.costPaths[analysis.costPaths.length-1].cost ? '-$' + (analysis.costPaths[analysis.costPaths.length-1].cost - p.cost) : '—' }}
+        </span>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-title">Equipment Risk Analysis</div>
+      <div class="table-header risk-header"><span>ID</span><span>Description</span><span>Failure Rate</span><span>MDT</span><span>Availability</span><span>Risk Score</span></div>
+      <div class="table-row risk-row-grid" *ngFor="let r of analysis.riskRanking">
+        <span><span class="machine-tag">{{ r.MachineId }}</span></span>
+        <span>{{ r.Description }}</span>
+        <span class="mono">{{ r.FailureRate }}</span>
+        <span class="mono">{{ r.MDT }}h</span>
+        <span class="mono avail">{{ r.availability }}%</span>
+        <span class="mono risk">{{ r.riskScore | number }}</span>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,101 @@
+<div class="dashboard">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">System Dashboard</h1>
+      <p class="page-sub">Real-time compressor health & reliability overview</p>
+    </div>
+    <button class="btn-refresh" (click)="loadFastData()">↺ Refresh</button>
+  </div>
+
+  <div *ngIf="loading" class="loading-state">
+    <div class="spinner"></div><span>Loading system data...</span>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" *ngIf="!loading">
+    <app-status-card label="System Health"
+      [value]="(health?.overallHealthScore ?? 0) + '%'"
+      subtitle="Overall reliability score" icon="⬡"
+      [status]="(health?.overallHealthScore ?? 0) > 70 ? 'healthy' : (health?.overallHealthScore ?? 0) > 40 ? 'warning' : 'critical'">
+    </app-status-card>
+    <app-status-card label="Total Equipment"
+      [value]="(rbdSummary?.totalEquipment ?? '—') + ''"
+      subtitle="Nodes + Machines" icon="◈" status="healthy">
+    </app-status-card>
+    <app-status-card label="Min Repair Cost"
+      [value]="'$' + (rbdSummary?.minCost ?? '—')"
+      subtitle="Optimal path cost" icon="◆" status="healthy">
+    </app-status-card>
+    <app-status-card label="RBD Paths"
+      [value]="(rbdSummary?.totalRBDPaths ?? '—') + ''"
+      subtitle="Reliability block paths" icon="◎" status="healthy">
+    </app-status-card>
+  </div>
+
+  <!-- Sensor Gauges -->
+  <div class="section-title">Live Sensor Readings</div>
+  <div class="gauges-grid" *ngIf="sensorStatus">
+    <app-sensor-gauge label="TD1 — Temperature Differential 1"
+      [value]="sensorStatus.TD1?.value" [min]="100" [max]="250" unit="°C"
+      [trend]="sensorStatus.TD1?.trend"
+      [status]="health?.channels?.['TD1']?.status || 'healthy'">
+    </app-sensor-gauge>
+    <app-sensor-gauge label="TD2 — Temperature Differential 2"
+      [value]="sensorStatus.TD2?.value" [min]="80" [max]="200" unit="°C"
+      [trend]="sensorStatus.TD2?.trend"
+      [status]="health?.channels?.['TD2']?.status || 'healthy'">
+    </app-sensor-gauge>
+    <app-sensor-gauge label="PD1 — Pressure Differential"
+      [value]="sensorStatus.PD1?.value" [min]="1.5" [max]="4" unit="bar"
+      [trend]="sensorStatus.PD1?.trend"
+      [status]="health?.channels?.['PD1']?.status || 'healthy'">
+    </app-sensor-gauge>
+  </div>
+
+  <!-- Charts Row -->
+  <div class="charts-row">
+    <div class="chart-card wide">
+      <div class="chart-header">
+        <span class="chart-title">Live Sensor Feed</span>
+        <span class="live-badge">● LIVE</span>
+      </div>
+      <div class="chart-body">
+        <canvas #liveChart></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card narrow" *ngIf="health">
+      <div class="chart-header"><span class="chart-title">Health Score</span></div>
+      <div class="chart-body donut-wrap">
+        <canvas #healthChart></canvas>
+        <div class="donut-center">
+          <span class="donut-val">{{ health.overallHealthScore }}%</span>
+          <span class="donut-label">HEALTH</span>
+        </div>
+      </div>
+      <div class="channel-list">
+        <div class="channel-item" *ngFor="let ch of channelEntries" [class]="'ch-' + ch[1].status">
+          <span class="ch-icon">{{ getStatusIcon(ch[1].status) }}</span>
+          <span class="ch-name">{{ ch[0] }}</span>
+          <span class="ch-prob">{{ ch[1].failureProbability }}% risk</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Maintenance Schedule -->
+  <div class="section-title">Predictive Maintenance Schedule</div>
+  <div class="maintenance-table" *ngIf="maintenance">
+    <div class="table-header">
+      <span>Equipment</span><span>Description</span>
+      <span>MTTF</span><span>Urgency</span><span>Est. Cost</span>
+    </div>
+    <div class="table-row" *ngFor="let item of maintenance.schedule" [class]="'urgency-' + item.urgency">
+      <span class="machine-badge">{{ item.machineId }}</span>
+      <span class="desc">{{ item.description }}</span>
+      <span class="mttf">{{ item.mttfDays }}d</span>
+      <span class="urgency-badge" [class]="getUrgencyClass(item.urgency)">{{ item.urgency }}</span>
+      <span class="cost">${{ item.estimatedCost | number }}</span>
+    </div>
+  </div>
+</div>

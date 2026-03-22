@@ -1,0 +1,158 @@
+<div class="rbd-builder">
+  <div class="layout">
+
+    <!-- Left Panel -->
+    <div class="left-panel">
+      <div class="panel-head">
+        <span class="panel-title">◈ Equipment</span>
+        <div class="tab-btns">
+          <button [class.active]="activeTab==='nodes'" (click)="activeTab='nodes'">Nodes</button>
+          <button [class.active]="activeTab==='edges'" (click)="activeTab='edges'">Edges</button>
+          <button [class.active]="activeTab==='add'" (click)="activeTab='add'">+ Add</button>
+        </div>
+      </div>
+
+      <!-- Equipment List -->
+      <div *ngIf="activeTab==='nodes'" class="tab-body">
+        <div class="equip-item"
+             *ngFor="let e of equipment"
+             [class.selected]="selectedNode?.Id === e.Id"
+             (click)="selectedNode = e; drawCanvas()">
+          <span class="eq-badge" [class.node]="e.type==='node'" [class.machine]="e.type==='machine'">{{ e.MachineId }}</span>
+          <div class="eq-info">
+            <div class="eq-name">{{ e.Description.length > 25 ? e.Description.slice(0,25)+'…' : e.Description }}</div>
+            <div class="eq-stats" *ngIf="e.FailureRate > 0">FR:{{ e.FailureRate }} · MDT:{{ e.MDT }}h</div>
+          </div>
+          <button class="del-btn" (click)="deleteEquipment(e.Id); $event.stopPropagation()">✕</button>
+        </div>
+      </div>
+
+      <!-- Edge List -->
+      <div *ngIf="activeTab==='edges'" class="tab-body">
+        <div class="edge-item" *ngFor="let e of edges">
+          <span class="edge-name">{{ e.EdgeName }}</span>
+          <span class="edge-flow">{{ e.Src }} → {{ e.Destination }}</span>
+          <span class="gate-pill" [class.and]="e.GateType===1" [class.or]="e.GateType===2">
+            {{ e.GateType===1 ? 'AND' : 'OR' }}
+          </span>
+          <button class="del-btn" (click)="deleteEdge(e.Id)">✕</button>
+        </div>
+      </div>
+
+      <!-- Add Forms -->
+      <div *ngIf="activeTab==='add'" class="tab-body">
+        <div class="form-section">
+          <div class="form-title">Add Equipment</div>
+          <form [formGroup]="addEquipForm" (ngSubmit)="addEquipment()">
+            <div class="field-row cols-2">
+              <div class="field"><label>Machine ID</label><input formControlName="MachineId" placeholder="M7"></div>
+              <div class="field"><label>Type (N=Node)</label><input formControlName="MachineId" placeholder="N or M prefix"></div>
+            </div>
+            <div class="field"><label>Description</label><input formControlName="Description" placeholder="Equipment name"></div>
+            <div class="field-row cols-2">
+              <div class="field"><label>Failure Rate</label><input type="number" formControlName="FailureRate"></div>
+              <div class="field"><label>MDT (hrs)</label><input type="number" formControlName="MDT"></div>
+            </div>
+            <div class="field-row cols-2">
+              <div class="field"><label>Asset Cost</label><input type="number" formControlName="AssetCost"></div>
+              <div class="field"><label>Repair Cost</label><input type="number" formControlName="RepairCost"></div>
+            </div>
+            <button type="submit" class="btn-primary">＋ Add Equipment</button>
+          </form>
+        </div>
+
+        <div class="form-section">
+          <div class="form-title">Add Edge</div>
+          <form [formGroup]="addEdgeForm" (ngSubmit)="addEdge()">
+            <div class="field-row cols-2">
+              <div class="field"><label>Source</label><input formControlName="Src" placeholder="N1"></div>
+              <div class="field"><label>Destination</label><input formControlName="Destination" placeholder="M7"></div>
+            </div>
+            <div class="field-row cols-2">
+              <div class="field"><label>Gate Type</label>
+                <select formControlName="GateType">
+                  <option [value]="1">AND (Series)</option>
+                  <option [value]="2">OR (Parallel)</option>
+                </select>
+              </div>
+              <div class="field"><label>Cost</label><input type="number" formControlName="Cost"></div>
+            </div>
+            <button type="submit" class="btn-primary">＋ Add Edge</button>
+          </form>
+        </div>
+
+        <button class="btn-danger" (click)="resetSystem()">↺ Reset to Defaults</button>
+      </div>
+    </div>
+
+    <!-- Canvas Area -->
+    <div class="canvas-wrap">
+      <div class="canvas-toolbar">
+        <button class="btn" (click)="runAnalysis()">▶ Analyze</button>
+        <button class="btn" (click)="drawCanvas()">⊡ Fit View</button>
+        <span class="toolbar-status" *ngIf="analysis">
+          {{ analysis.summary.totalCostPaths }} paths · Min cost: ${{ analysis.summary.minCost }}
+          · Reliability: {{ analysis.summary.systemReliability }}%
+        </span>
+        <div *ngIf="loading" class="spinner-sm"></div>
+      </div>
+      <canvas #canvas (click)="onCanvasClick($event)"></canvas>
+
+      <!-- Selected Node Info -->
+      <div class="node-info" *ngIf="selectedNode">
+        <div class="ni-title">{{ selectedNode.MachineId }}</div>
+        <div class="ni-desc">{{ selectedNode.Description }}</div>
+        <div class="ni-stats">
+          <span>FR: {{ selectedNode.FailureRate }}</span>
+          <span>MDT: {{ selectedNode.MDT }}h</span>
+          <span>Repair: ${{ selectedNode.RepairCost | number }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Paths -->
+    <div class="right-panel">
+      <div class="panel-head">
+        <span class="panel-title">◎ Analysis</span>
+      </div>
+
+      <div class="panel-body" *ngIf="analysis">
+        <!-- Summary -->
+        <div class="analysis-summary">
+          <div class="sum-row"><span>Paths Found</span><span class="sum-val">{{ analysis.summary.totalCostPaths }}</span></div>
+          <div class="sum-row"><span>RBD Paths</span><span class="sum-val">{{ analysis.summary.totalRBDPaths }}</span></div>
+          <div class="sum-row"><span>Min Cost</span><span class="sum-val accent">${{ analysis.summary.minCost }}</span></div>
+          <div class="sum-row"><span>Reliability</span><span class="sum-val accent">{{ analysis.summary.systemReliability }}%</span></div>
+          <div class="sum-row"><span>Optimal Path</span></div>
+          <div class="optimal-path">{{ analysis.summary.optimalPathLabels.join(' → ') }}</div>
+        </div>
+
+        <!-- Cost Paths -->
+        <div class="paths-label">Cost-Efficient Paths</div>
+        <div class="path-entry"
+             *ngFor="let p of analysis.costPaths; let i = index"
+             [class.active]="highlightedPathIdx === i"
+             [class.optimal]="p.cost === analysis.summary.minCost"
+             (click)="highlightPath(i)">
+          <div class="path-num">PATH {{ i + 1 | number:'2.0-0' }} {{ p.cost === analysis.summary.minCost ? '★' : '' }}</div>
+          <div class="path-seq">{{ p.labels.join(' → ') }}</div>
+          <div class="path-cost">${{ p.cost }}</div>
+        </div>
+
+        <!-- Risk Ranking -->
+        <div class="paths-label" style="margin-top:16px">Risk Ranking</div>
+        <div class="risk-row" *ngFor="let r of analysis.riskRanking">
+          <span class="risk-badge">{{ r.MachineId }}</span>
+          <span class="risk-desc">{{ r.Description.slice(0,20) }}…</span>
+          <span class="risk-score">{{ r.riskScore | number }}</span>
+        </div>
+      </div>
+
+      <div *ngIf="!analysis && !loading" class="empty-panel">
+        <div class="empty-icon">◈</div>
+        <div>Run analysis to see results</div>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,32 @@
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-mark">R</div>
+    <div class="brand-text">
+      <span class="brand-name">DPM<span class="accent">·AI</span></span>
+      <span class="brand-sub">PLATFORM v1.0</span>
+    </div>
+  </div>
+
+  <div class="nav-divider"></div>
+
+  <ul class="nav-items">
+    <li *ngFor="let item of navItems"
+        [class.active]="isActive(item.path)"
+        [routerLink]="item.path">
+      <span class="nav-icon">{{ item.icon }}</span>
+      <div class="nav-labels">
+        <span class="nav-label">{{ item.label }}</span>
+        <span class="nav-sublabel">{{ item.sublabel }}</span>
+      </div>
+      <span class="nav-arrow" *ngIf="isActive(item.path)">▸</span>
+    </li>
+  </ul>
+
+  <div class="nav-footer">
+    <div class="system-status">
+      <span class="status-dot"></span>
+      <span class="status-text">System Online</span>
+    </div>
+    <div class="version-text">Node.js + Angular 17</div>
+  </div>
+</nav>
